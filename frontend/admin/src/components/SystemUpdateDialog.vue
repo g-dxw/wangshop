@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Copy,
   Download,
-  ExternalLink,
   Info,
   RefreshCw,
   RotateCcw,
@@ -27,7 +26,6 @@ interface UpdateCheckResult {
   current_version: string
   latest_version: string
   has_update: boolean
-  release_url?: string
   release_name?: string
   release_notes?: string
   published_at?: string | null
@@ -507,17 +505,6 @@ onBeforeUnmount(stopPolling)
           <RotateCcw class="h-4 w-4" :class="rollingBack ? 'animate-spin' : ''" />
           {{ t('admin.systemUpdate.rollback') }}
         </Button>
-
-        <a
-          v-if="checkResult?.release_url"
-          :href="checkResult.release_url"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border px-3 text-sm font-medium hover:bg-accent"
-        >
-          <ExternalLink class="h-4 w-4" />
-          {{ t('admin.updateCheck.viewRelease') }}
-        </a>
 
         <Button
           v-if="needsRestart && capability?.can_restart"

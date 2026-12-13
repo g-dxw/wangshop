@@ -40,7 +40,6 @@
           <router-link to="/privacy">{{ t('footer.privacy') }}</router-link>
           <router-link to="/terms">{{ t('footer.terms') }}</router-link>
         </div>
-        <a href="https://github.com/dujiao-next" target="_blank" rel="noopener noreferrer" class="store-footer__credit">Dujiao-Next</a>
       </div>
     </div>
   </footer>
@@ -109,7 +108,6 @@ const currentYear = new Date().getFullYear()
 .store-footer__bottom p { margin: 0; }
 .store-footer__legal { display: flex; align-items: center; }
 .store-footer__legal a + a { margin-left: 10px; border-left: 1px solid #c7c7cc; padding-left: 10px; }
-.store-footer__credit { margin-left: auto; }
 .dark .store-footer { background: #161617; color: #a1a1a6; }
 .dark .store-footer__intro, .dark .store-footer__bottom { border-color: #38383a; }
 .dark .store-footer__column h2, .dark .store-footer a:hover { color: #f5f5f7; }
@@ -121,6 +119,5 @@ const currentYear = new Date().getFullYear()
   .store-footer__column h2 { margin-bottom: 7px; }
   .store-footer__column a { display: flex; align-items: center; min-height: 36px; }
   .store-footer__bottom { align-items: flex-start; flex-direction: column; gap: 12px; }
-  .store-footer__credit { margin-left: 0; }
 }
 </style>

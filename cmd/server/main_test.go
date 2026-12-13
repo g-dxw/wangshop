@@ -2,52 +2,22 @@ package main
 
 import (
 	"reflect"
-	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
 	"github.com/dujiao-next/internal/config"
 )
 
-var bannerANSIPattern = regexp.MustCompile(`\x1b\[[0-9;]*m`)
-
-// bannerLinks 提取横幅里的链接，剥掉 ANSI 颜色码并按空白切分。
-// 断言链接本身而非"标签 + 对齐空白"的整行字面量，横幅排版微调就不会连带弄红 CI。
-func bannerLinks(banner string) []string {
-	var links []string
-	for _, field := range strings.Fields(bannerANSIPattern.ReplaceAllString(banner, "")) {
-		if strings.HasPrefix(field, "http://") || strings.HasPrefix(field, "https://") {
-			links = append(links, field)
-		}
-	}
-	return links
-}
-
-func TestWriteStartupBannerOmitsRetiredFrontendRepositories(t *testing.T) {
+func TestWriteStartupBannerShowsVersionWithoutProjectLinks(t *testing.T) {
 	var output strings.Builder
 	writeStartupBanner(&output)
 
 	banner := output.String()
-	for _, removed := range []string{
-		"https://github.com/dujiao-next/user",
-		"https://github.com/dujiao-next/admin",
-	} {
-		if strings.Contains(banner, removed) {
-			t.Errorf("startup banner still contains retired repository: %s", removed)
-		}
+	if !strings.Contains(banner, "Version: ") {
+		t.Error("startup banner is missing the version")
 	}
-
-	// 用整 token 相等比较：组织地址是主仓地址的前缀，子串匹配挡不住"只剩主仓"的退化。
-	links := bannerLinks(banner)
-	for _, retained := range []string{
-		"https://github.com/dujiao-next",
-		"https://github.com/dujiao-next/dujiao-next",
-		"https://dujiao-next.com",
-	} {
-		if !slices.Contains(links, retained) {
-			t.Errorf("startup banner is missing retained repository: %s (got %v)", retained, links)
-		}
+	if strings.Contains(banner, "https://") || strings.Contains(banner, "http://") {
+		t.Errorf("unexpected link in startup banner: %s", banner)
 	}
 }
 

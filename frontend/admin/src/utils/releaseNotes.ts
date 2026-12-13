@@ -1,5 +1,6 @@
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
+import { isUpstreamProjectLink } from './projectLink'
 
 // release notes 是 GitHub 风格 markdown，换行需要按原样保留
 marked.setOptions({ gfm: true, breaks: true })
@@ -39,6 +40,13 @@ export function renderReleaseNotes(raw: string): string {
     RETURN_DOM_FRAGMENT: true,
   })
   fragment.querySelectorAll('a[href]').forEach((anchor) => {
+    const href = anchor.getAttribute('href') || ''
+    if (isUpstreamProjectLink(href)) {
+      // 保留有意义的说明文字，自动识别的裸 URL 则一并移除。
+      if (anchor.textContent?.trim() === href) anchor.remove()
+      else anchor.replaceWith(...anchor.childNodes)
+      return
+    }
     anchor.setAttribute('target', '_blank')
     anchor.setAttribute('rel', 'noopener noreferrer')
   })

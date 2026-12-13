@@ -9,8 +9,6 @@ import { Button } from '@/components/ui/button'
 import { formatDate } from '@/utils/format'
 import { Bot, ExternalLink, Wifi, WifiOff, RefreshCw, Send, KeyRound, ShieldAlert } from 'lucide-vue-next'
 
-const LICENSE_PURCHASE_URL = 'https://dujiao-next.com/services/telegram-bot'
-
 const { t } = useI18n()
 
 const loading = ref(false)
@@ -91,7 +89,7 @@ onMounted(() => {
 
     <!-- License Purchase Notice -->
     <Card class="border-amber-200 bg-amber-50/60 dark:border-amber-900/40 dark:bg-amber-950/20">
-      <CardContent class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <CardContent class="p-4 sm:p-5">
         <div class="flex items-start gap-3">
           <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
             <KeyRound class="h-5 w-5" />
@@ -105,12 +103,6 @@ onMounted(() => {
             </p>
           </div>
         </div>
-        <Button as-child size="sm" class="w-full bg-amber-600 hover:bg-amber-700 sm:w-auto">
-          <a :href="LICENSE_PURCHASE_URL" target="_blank" rel="noopener noreferrer">
-            {{ t('telegramBot.licensePurchase.action') }}
-            <ExternalLink class="ml-1.5 h-3.5 w-3.5" />
-          </a>
-        </Button>
       </CardContent>
     </Card>
 

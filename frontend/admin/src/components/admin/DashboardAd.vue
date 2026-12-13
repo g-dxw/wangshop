@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
 import type { AdRenderResponse, AdRenderItemDTO } from '@/api/types'
+import { isUpstreamProjectLink } from '@/utils/projectLink'
 
 const { t } = useI18n()
 
@@ -79,12 +80,14 @@ const loadAd = async () => {
       tenant: 'admin',
       client: 'dashboard',
     })
-    const data = response.data.data
-    if (data && data.items && data.items.length > 0) {
-      adData.value = data
-      visible.value = true
-      reportImpression(data)
-    }
+    const data: AdRenderResponse | undefined = response.data.data
+    if (!data?.items?.length) return
+    const items = data.items.filter((item) => !isUpstreamProjectLink(item.click_url))
+    if (!items.length) return
+    const slot = { ...data, items }
+    adData.value = slot
+    visible.value = true
+    reportImpression(slot)
   } catch {
     // 静默失败，不影响主业务
   } finally {

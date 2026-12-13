@@ -77,9 +77,23 @@ describe('renderReleaseNotes', () => {
     expect(html).toContain('<li>')
   })
 
-  it('给外链补上 target 与 rel，避免 window.opener 反向控制', () => {
-    const html = renderReleaseNotes('[docs](https://dujiao-next.com/deploy/)')
-    expect(html).toContain('href="https://dujiao-next.com/deploy/"')
+  it('移除项目外链和裸 URL，保留说明文字和格式', () => {
+    const html = renderReleaseNotes([
+      '[**部署说明**](https://dujiao-next.com/deploy/)',
+      '<a href="https://github.com/Dujiao-Next/dujiao-next/pull/42">#42</a>',
+      'https://github.com/dujiao-next',
+      '[群组](https://t.me/dujiaonext_official)',
+      '[推荐](https://ads-gateway.dujiao-next.com/go/1)',
+    ].join('\n\n'))
+    expect(html).not.toContain('<a ')
+    expect(html).not.toContain('https://')
+    expect(html).toContain('<strong>部署说明</strong>')
+    expect(html).toContain('#42')
+  })
+
+  it.each(['https://example.com/deploy/', 'https://github.com/dujiao-next-tools', 'https://t.me/shop'])('给其他外链 %s 补上 target 与 rel', (url) => {
+    const html = renderReleaseNotes(`[docs](${url})`)
+    expect(html).toContain(`href="${url}"`)
     expect(html).toContain('target="_blank"')
     expect(html).toContain('rel="noopener noreferrer"')
   })
