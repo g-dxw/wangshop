@@ -15,10 +15,7 @@
         class="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl md:h-16 md:w-16"
         :class="[hasImage ? 'bg-muted' : 'bg-[hsl(var(--h)_62%_94%)] dark:bg-[hsl(var(--h)_32%_17%)]', soldOut && 'grayscale']"
       >
-        <template v-if="hasImage">
-          <img :src="displayImageSrc" alt="" aria-hidden="true" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full scale-150 object-cover opacity-60 blur-lg saturate-150" />
-          <img :src="displayImageSrc" :alt="title" loading="lazy" decoding="async" class="pcard-tile relative h-9 w-9 rounded-lg object-cover md:h-10 md:w-10" @error="handleImageError" />
-        </template>
+        <img v-if="hasImage" :src="displayImageSrc" :alt="title" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" @error="handleImageError" />
         <span v-else aria-hidden="true" class="text-xl font-extrabold text-[hsl(var(--h)_55%_38%)] dark:text-[hsl(var(--h)_55%_76%)]">{{ monogram }}</span>
       </div>
       <div class="min-w-0">
@@ -79,7 +76,106 @@
     </button>
   </article>
 
-  <!-- 无边框卡片：浅色托盘上浮着一块封面。lead 为分类首位的大卡 -->
+  <article
+    v-else-if="showcase"
+    class="showcase-card relative flex h-full min-w-0 cursor-pointer flex-col"
+    :class="{ 'showcase-card-sold-out': soldOut }"
+    :style="{ '--h': hue }"
+    role="link"
+    tabindex="0"
+    :aria-label="title"
+    @click="$emit('click', product.slug)"
+    @keydown.enter.self.prevent="$emit('click', product.slug)"
+  >
+    <span v-if="flag" class="pcard-flag showcase-flag" :class="flag.class">{{ flag.label }}</span>
+
+    <div class="showcase-art" :class="{ 'showcase-art-cover': !hasShowcaseArtwork }">
+      <img
+        v-if="hasShowcaseArtwork"
+        :src="showcaseArtwork"
+        :alt="title"
+        width="132"
+        height="132"
+        loading="lazy"
+        decoding="async"
+        class="showcase-illustration"
+        @error="artworkErrored = true"
+      />
+      <img
+        v-else-if="hasImage"
+        :src="displayImageSrc"
+        :alt="title"
+        loading="lazy"
+        decoding="async"
+        class="absolute inset-0 h-full w-full object-cover"
+        @error="handleImageError"
+      />
+      <span v-else class="showcase-monogram" aria-hidden="true">{{ monogram }}</span>
+    </div>
+
+    <p v-if="categoryName" class="showcase-category">{{ categoryName }}</p>
+    <h3 class="showcase-title line-clamp-2">{{ title }}</h3>
+    <p v-if="description" class="showcase-description line-clamp-2">{{ description }}</p>
+
+    <div class="showcase-price tabular-nums">
+      <span class="flex flex-wrap items-baseline gap-x-2" :class="price.class" :aria-label="price.aria">
+        <b>{{ formatPrice(price.amount, '') }}</b>
+        <span v-if="siteCurrency" class="showcase-currency">{{ siteCurrency }}</span>
+      </span>
+      <span
+        v-if="price.discounted"
+        class="theme-price-original text-xs"
+        :aria-label="t('products.originalPriceAria', { price: formatPrice(product.price_amount, siteCurrency) })"
+      >
+        {{ formatPrice(product.price_amount, siteCurrency) }}
+      </span>
+    </div>
+
+    <div class="showcase-divider" aria-hidden="true"></div>
+
+    <ul class="showcase-facts">
+      <li v-if="showcaseTags.length">
+        <Tag class="showcase-fact-icon" aria-hidden="true" />
+        <span class="line-clamp-2">{{ showcaseTags.join(' · ') }}</span>
+      </li>
+      <li v-if="showSpecsAndFulfillment && showcaseSpecs.length">
+        <Layers3 class="showcase-fact-icon" aria-hidden="true" />
+        <span class="line-clamp-2">{{ showcaseSpecs.join(' / ') }}</span>
+      </li>
+      <li v-if="showSpecsAndFulfillment">
+        <component :is="product.fulfillment_type === 'auto' ? Zap : PackageCheck" class="showcase-fact-icon" aria-hidden="true" />
+        <span>{{ getFulfillmentTypeLabel(product.fulfillment_type) }}</span>
+      </li>
+      <li :class="stock.text">
+        <span class="showcase-stock-dot" :class="stock.dot" aria-hidden="true"></span>
+        <span>{{ getStockStatusLabel(product) }}</span>
+      </li>
+    </ul>
+
+    <div class="showcase-actions mt-auto">
+      <button
+        type="button"
+        class="showcase-buy"
+        :disabled="soldOut"
+        @click.stop="$emit('quickBuy', product)"
+        @keydown.enter.stop
+      >
+        {{ soldOut ? t('quickBuy.soldOut') : t('quickBuy.buyNow') }}
+        <ArrowRight v-if="!soldOut" class="h-4 w-4" aria-hidden="true" />
+      </button>
+      <a
+        :href="`/products/${encodeURIComponent(product.slug)}`"
+        class="showcase-details"
+        @click="handleShowcaseDetailsClick"
+        @keydown.enter.stop
+      >
+        {{ t('products.viewDetails') }}
+        <ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
+      </a>
+    </div>
+  </article>
+
+  <!-- 封面铺满卡片图片区；lead 为分类首位的大卡 -->
   <article
     v-else
     class="pcard theme-float group relative flex h-full cursor-pointer flex-col rounded-[22px] bg-card p-1.5 text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -98,18 +194,10 @@
         soldOut && 'grayscale',
       ]"
     >
-      <template v-if="hasImage">
-        <!-- 同一张图放大模糊，给托盘染上商品自己的色调 -->
-        <img :src="displayImageSrc" alt="" aria-hidden="true" loading="lazy" decoding="async"
-          class="absolute inset-0 h-full w-full scale-150 object-cover opacity-50 blur-2xl saturate-150" />
-        <!-- 绝对定位：不让图片的原始尺寸撑高卡片 -->
-        <div class="absolute inset-0 flex items-center justify-center">
-          <img :src="displayImageSrc" :alt="title" loading="lazy" decoding="async"
-            class="pcard-tile h-[62%] w-auto max-w-[80%] rounded-xl object-cover"
-            :class="lead && 'md:h-[56%] md:rounded-2xl'"
-            @error="handleImageError" />
-        </div>
-      </template>
+      <!-- 绝对定位：不让图片的原始尺寸撑高卡片 -->
+      <img v-if="hasImage" :src="displayImageSrc" :alt="title" loading="lazy" decoding="async"
+        class="absolute inset-0 h-full w-full object-cover"
+        @error="handleImageError" />
       <span v-else role="img" :aria-label="title"
         class="font-extrabold tracking-tighter text-[hsl(var(--h)_55%_38%)] dark:text-[hsl(var(--h)_55%_76%)]"
         :class="lead ? 'text-6xl md:text-8xl' : 'text-[44px]'">
@@ -185,8 +273,9 @@ export const rowColsClass = 'md:grid md:grid-cols-[minmax(0,1fr)_6.5rem_8.5rem_8
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import { ShoppingCart, Zap } from 'lucide-vue-next'
+import { ArrowRight, ChevronRight, Layers3, PackageCheck, ShoppingCart, Tag, Zap } from 'lucide-vue-next'
 import { getFirstImageUrl, getImageUrl, placeholderHue } from '../utils/image'
+import { formatSkuSpecValues } from '../utils/sku'
 import { useLocalized, useProductLabels } from '../composables/useProduct'
 
 const props = withDefaults(defineProps<{
@@ -196,18 +285,26 @@ const props = withDefaults(defineProps<{
   lead?: boolean
   /** 列表模式的表格行，需放在使用 rowColsClass 表头的容器里 */
   row?: boolean
+  /** 首页的方案式商品展示卡，不影响列表和原有商品网格 */
+  showcase?: boolean
+  showSpecsAndFulfillment?: boolean
+  /** 独立商品插画；未提供或加载失败时继续使用铺满的原商品封面 */
+  showcaseArtwork?: string
 }>(), {
   maxTags: 2,
   lead: false,
   row: false,
+  showcase: false,
+  showSpecsAndFulfillment: true,
+  showcaseArtwork: '',
 })
 
-defineEmits<{
+const emit = defineEmits<{
   click: [slug: string]
   quickBuy: [product: any]
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { getLocalizedText, siteCurrency, formatPrice } = useLocalized()
 const { getFulfillmentTypeLabel, getStockStatusLabel, isSoldOut, hasPromotionPrice, getPromotionPriceAmount, hasPromotionRules, hasWholesalePrices, getCardExclusivePrice } = useProductLabels()
 const exclusivePrice = computed(() => getCardExclusivePrice(props.product))
@@ -215,6 +312,29 @@ const exclusivePrice = computed(() => getCardExclusivePrice(props.product))
 const title = computed(() => getLocalizedText(props.product.title))
 const soldOut = computed(() => isSoldOut(props.product))
 const description = computed(() => getLocalizedText(props.product.description))
+const categoryName = computed(() => getLocalizedText(props.product?.category?.name))
+const showcaseTags = computed(() => Array.isArray(props.product?.tags)
+  ? props.product.tags.filter((tag: unknown) => typeof tag === 'string' && tag.trim()).slice(0, props.maxTags)
+  : [])
+const showcaseSpecs = computed(() => {
+  if (!Array.isArray(props.product?.skus)) return []
+  const labels = props.product.skus
+    .filter((sku: any) => sku?.is_active !== false)
+    .map((sku: any) => formatSkuSpecValues(sku?.spec_values, locale.value))
+    .filter(Boolean)
+  return [...new Set<string>(labels)].slice(0, 2)
+})
+
+const artworkErrored = ref(false)
+const hasShowcaseArtwork = computed(() => Boolean(props.showcaseArtwork?.trim()) && !artworkErrored.value)
+watch(() => props.showcaseArtwork, () => { artworkErrored.value = false })
+
+const handleShowcaseDetailsClick = (event: MouseEvent) => {
+  event.stopPropagation()
+  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  emit('click', props.product.slug)
+}
 
 const price = computed(() => {
   const p = props.product
@@ -284,13 +404,68 @@ const handleImageError = () => {
 </script>
 
 <style scoped>
-.pcard {
-  transition: transform 250ms var(--ui-ease-out), box-shadow 250ms;
+.showcase-card {
+  min-height: 610px;
+  padding: 30px 24px 24px;
+  border: 1px solid #eceef2;
+  border-radius: 18px;
+  background: #fff;
+  color: #20232b;
+  transition: border-color 240ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 240ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.pcard-tile {
-  box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.4);
-  transition: transform 350ms var(--ui-ease-out);
+.showcase-card:focus-visible {
+  outline: 3px solid #6399f7;
+  outline-offset: 4px;
+}
+
+.showcase-card-sold-out .showcase-art { filter: grayscale(1); }
+.showcase-flag { position: absolute; top: 12px; right: 12px; z-index: 1; }
+
+.showcase-art {
+  position: relative;
+  display: grid;
+  height: 132px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.showcase-illustration { width: 132px; height: 132px; object-fit: contain; }
+.showcase-art-cover { border-radius: 12px; background: hsl(var(--h) 62% 94%); }
+.showcase-monogram { font-size: 48px; font-weight: 700; color: hsl(var(--h) 55% 38%); }
+.showcase-category { margin-bottom: 6px; color: #6b7280; font-size: 12px; line-height: 18px; }
+.showcase-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 28px; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.showcase-description { min-height: 42px; margin-top: 10px; color: #6b7280; font-size: 13px; line-height: 21px; }
+.showcase-price { display: flex; min-height: 42px; flex-direction: column; justify-content: center; margin-top: 20px; }
+.showcase-price b { font-size: 28px; font-weight: 600; line-height: 36px; letter-spacing: -0.025em; }
+.showcase-currency { color: #6b7280; font-size: 12px; line-height: 18px; }
+.showcase-divider { height: 1px; flex: none; margin: 20px 0; background: #eef0f4; }
+.showcase-facts { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 20px; }
+.showcase-facts li { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.showcase-fact-icon { width: 16px; height: 16px; flex: none; margin-top: 2px; color: #8a95a6; }
+.showcase-stock-dot { width: 6px; height: 6px; flex: none; margin: 7px 5px 0; border-radius: 50%; }
+.showcase-actions { padding-top: 24px; text-align: center; }
+.showcase-buy { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px; border-radius: 8px; background: #2f73df; color: white; font-size: 14px; font-weight: 600; line-height: 20px; transition: background-color 200ms cubic-bezier(0.32, 0.72, 0, 1), transform 200ms cubic-bezier(0.32, 0.72, 0, 1); }
+.showcase-buy:active:not(:disabled) { transform: translateY(1px); }
+.showcase-buy:disabled { cursor: not-allowed; background: #edf0f5; color: #969ca7; }
+.showcase-details { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 2px; margin-top: 4px; padding: 4px 8px; color: #6b7280; font-size: 12px; line-height: 20px; text-decoration: none; }
+.showcase-buy:focus-visible, .showcase-details:focus-visible { outline: 3px solid #6399f7; outline-offset: 3px; }
+
+@media (hover: hover) {
+  .showcase-card:hover { border-color: #d3e1f7; box-shadow: 0 16px 40px -24px rgba(42, 72, 124, 0.25); }
+  .showcase-buy:hover:not(:disabled) { background: #2563c9; }
+  .showcase-details:hover { color: #3478e6; }
+}
+
+.dark .showcase-card { border-color: #313131; background: #181818; color: #f4f4f5; }
+.dark .showcase-category, .dark .showcase-description, .dark .showcase-currency, .dark .showcase-details { color: #a1a7b2; }
+.dark .showcase-divider { background: #313131; }
+.dark .showcase-buy:disabled { background: #313131; color: #a1a7b2; }
+
+.pcard {
+  transition: transform 250ms var(--ui-ease-out), box-shadow 250ms;
 }
 
 @media (hover: hover) {
@@ -300,9 +475,6 @@ const handleImageError = () => {
   }
   .dark .pcard:hover {
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 24px 44px -18px rgba(0, 0, 0, 0.8);
-  }
-  .pcard:hover .pcard-tile {
-    transform: scale(1.06) rotate(-2deg);
   }
   .pcard:hover .pcard-cart:not(:disabled) {
     background: var(--ui-text-primary);
@@ -331,9 +503,6 @@ const handleImageError = () => {
   .prow:hover .prow-buy:not(:disabled) {
     transform: scale(1.06);
   }
-  .prow:hover .pcard-tile {
-    transform: scale(1.1) rotate(-3deg);
-  }
 }
 
 .pcard-flag {
@@ -345,9 +514,11 @@ const handleImageError = () => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pcard,
-  .pcard-tile {
+  .showcase-card,
+  .showcase-buy,
+  .pcard {
     transition: none;
   }
+  .showcase-buy:active:not(:disabled) { transform: none; }
 }
 </style>

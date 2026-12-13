@@ -14,9 +14,8 @@
           <Menu class="h-5 w-5" />
         </Button>
 
-        <RouterLink to="/" class="group relative hidden shrink-0 sm:block" :title="brandSiteName">
-          <img v-if="brandLogo" :src="brandLogo" :alt="brandSiteName" class="h-7 max-w-[150px] object-contain" />
-          <span v-else class="text-base font-bold text-foreground">{{ brandSiteName }}</span>
+        <RouterLink to="/" class="group relative hidden min-w-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:block" :title="brandSiteName">
+          <BrandIdentity hide-custom-name />
         </RouterLink>
 
         <span class="hidden h-5 w-px shrink-0 bg-border sm:block"></span>
@@ -198,7 +197,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useAppStore } from '../../stores/app'
 import { useUserAuthStore } from '../../stores/userAuth'
 import { useTheme } from '../../utils/theme'
-import { getImageUrl } from '../../utils/image'
+import BrandIdentity from '../BrandIdentity.vue'
 
 defineProps<{
   title: string
@@ -226,15 +225,7 @@ const currentLocaleLabel = computed(() => {
   return '简'
 })
 
-const brandSiteName = computed(() => {
-  const text = String(appStore.config?.brand?.site_name || '').trim()
-  return text !== '' ? text : 'Dujiao-Next'
-})
-
-const brandLogo = computed(() => {
-  const raw = String(appStore.config?.brand?.site_logo || '').trim()
-  return raw ? getImageUrl(raw) : ''
-})
+const brandSiteName = computed(() => appStore.siteName)
 
 const isActive = (path: string) => {
   if (path === '/reseller') return route.path === path

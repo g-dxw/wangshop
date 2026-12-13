@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -9,12 +9,22 @@ import { Label } from '@/components/ui/label'
 import { useAdminAuthStore } from '@/stores/auth'
 import { adminAPI, type CaptchaPayload } from '@/api/admin'
 import { applySiteIcon } from '@/utils/favicon'
+import { getImageUrl } from '@/utils/image'
+import defaultBrandLogo from '@/assets/brand/wangshop-cat.webp'
 import ImageCaptcha from '@/components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '@/components/captcha/TurnstileCaptcha.vue'
 
 const { t } = useI18n()
 const router = useRouter()
 const authStore = useAdminAuthStore()
+const configuredSiteName = ref('')
+const configuredSiteLogo = ref('')
+const siteName = computed(() => configuredSiteName.value || t('admin.brand'))
+const siteLogo = computed(() => configuredSiteLogo.value ? getImageUrl(configuredSiteLogo.value) : defaultBrandLogo)
+
+watch(siteName, (name) => {
+  document.title = name
+}, { immediate: true })
 
 type Step = 'password' | 'totp'
 const step = ref<Step>('password')
@@ -164,6 +174,11 @@ const loadCaptchaConfig = async () => {
     const res = await adminAPI.getPublicConfig()
     const payload = res.data?.data as any
     applySiteIcon(payload?.brand?.site_icon)
+    configuredSiteLogo.value = String(payload?.brand?.site_logo || '').trim()
+    const name = payload?.brand?.site_name
+    if (typeof name === 'string') {
+      configuredSiteName.value = name.trim()
+    }
     captchaConfig.value = payload?.captcha || null
   } catch {
     captchaConfig.value = null
@@ -182,8 +197,22 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-background text-foreground flex items-center justify-center px-6">
+  <div class="min-h-screen bg-background text-foreground flex items-center justify-center px-6 py-8">
     <div class="w-full max-w-md">
+      <div class="mb-8 flex items-center justify-center gap-4" :class="configuredSiteLogo ? 'flex-col' : ''">
+        <img
+          :src="siteLogo"
+          :alt="siteName"
+          :class="configuredSiteLogo ? 'h-16 max-w-full object-contain' : 'h-16 w-16 shrink-0 rounded-2xl object-cover shadow-sm'"
+        />
+        <div class="min-w-0">
+          <div class="flex min-w-0 items-center gap-2 text-3xl font-bold tracking-tight text-[#1e2942] dark:text-foreground">
+            <span class="truncate">{{ siteName }}</span>
+            <span class="h-2 w-2 shrink-0 rounded-full bg-[#f27b71]" aria-hidden="true"></span>
+          </div>
+          <p class="mt-1 text-sm text-muted-foreground">{{ t('admin.layout.controlRoom', { siteName }) }}</p>
+        </div>
+      </div>
       <Card class="border-border shadow-sm">
         <CardHeader>
           <CardTitle class="text-2xl">

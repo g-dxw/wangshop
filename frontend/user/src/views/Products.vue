@@ -1,5 +1,5 @@
 <template>
-  <div class="products-page min-h-screen bg-background pb-16 pt-24 text-foreground">
+  <div class="products-page min-h-screen bg-background pb-16 pt-12 text-foreground">
     <h1 class="sr-only">{{ t('nav.products') }}</h1>
     <ProductCatalog home-route-name="products" @category-name="seoCategoryName = $event" />
   </div>

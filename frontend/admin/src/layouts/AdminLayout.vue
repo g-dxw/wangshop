@@ -60,6 +60,8 @@ import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
 import { applySiteIcon } from '@/utils/favicon'
 import { adminUrl } from '@/utils/adminBase'
+import { getImageUrl } from '@/utils/image'
+import defaultBrandLogo from '@/assets/brand/wangshop-cat.webp'
 
 interface NavGroupItem {
   label: string
@@ -110,6 +112,14 @@ const authStore = useAdminAuthStore()
 const isDark = ref(false)
 const appVersion = ref('')
 const siteUrl = ref('')
+const configuredSiteName = ref('')
+const configuredSiteLogo = ref('')
+const siteName = computed(() => configuredSiteName.value || t('admin.brand'))
+const siteLogo = computed(() => configuredSiteLogo.value ? getImageUrl(configuredSiteLogo.value) : defaultBrandLogo)
+
+watch(siteName, (name) => {
+  document.title = name
+}, { immediate: true })
 
 // 版本检测与一键升级的完整交互都在 SystemUpdateDialog 内，这里只负责开关
 const updateCheckOpen = ref(false)
@@ -738,6 +748,11 @@ onMounted(() => {
   adminAPI.getPublicConfig().then((res) => {
     const payload = res.data?.data
     applySiteIcon(payload?.brand?.site_icon)
+    configuredSiteLogo.value = String(payload?.brand?.site_logo || '').trim()
+    const name = payload?.brand?.site_name
+    if (typeof name === 'string') {
+      configuredSiteName.value = name.trim()
+    }
     const ver = payload?.app_version
     if (typeof ver === 'string') {
       appVersion.value = ver
@@ -763,11 +778,27 @@ onBeforeUnmount(() => {
         :class="sidebarCollapsed ? 'w-16' : 'w-64'"
       >
         <div class="py-6" :class="sidebarCollapsed ? 'px-2' : 'px-6'">
-          <div v-if="!sidebarCollapsed" class="text-xl font-semibold tracking-tight">
-            {{ t('admin.brand') }}
+          <div v-if="!sidebarCollapsed" class="flex gap-3" :class="configuredSiteLogo ? 'flex-col items-start' : 'items-center'">
+            <img
+              :src="siteLogo"
+              :alt="siteName"
+              :class="configuredSiteLogo ? 'h-10 max-w-full object-contain' : 'h-10 w-10 shrink-0 rounded-xl object-cover'"
+            />
+            <div class="min-w-0">
+              <div class="flex min-w-0 items-center gap-2 text-xl font-bold tracking-tight text-[#1e2942] dark:text-foreground">
+                <span class="truncate">{{ siteName }}</span>
+                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[#f27b71]" aria-hidden="true"></span>
+              </div>
+              <div class="mt-1 text-xs text-muted-foreground">{{ t('admin.layout.controlRoom', { siteName }) }}</div>
+            </div>
           </div>
-          <div v-if="!sidebarCollapsed" class="text-xs text-muted-foreground mt-1">{{ t('admin.layout.controlRoom') }}</div>
-          <div v-if="sidebarCollapsed" class="text-lg font-semibold tracking-tight text-center">D&J</div>
+          <img
+            v-else
+            :src="siteLogo"
+            :alt="siteName"
+            class="mx-auto h-10 w-10"
+            :class="configuredSiteLogo ? 'object-contain' : 'rounded-xl object-cover'"
+          />
         </div>
         <div v-if="!sidebarCollapsed" class="px-3 pb-2">
           <Input
@@ -882,10 +913,20 @@ onBeforeUnmount(() => {
         <SheetContent side="left" class="w-72 p-0 flex flex-col">
           <SheetTitle class="sr-only">{{ t('admin.layout.navigation') }}</SheetTitle>
           <div class="px-6 py-6">
-            <div class="text-xl font-semibold tracking-tight">
-              {{ t('admin.brand') }}
+            <div class="flex gap-3" :class="configuredSiteLogo ? 'flex-col items-start' : 'items-center'">
+              <img
+                :src="siteLogo"
+                :alt="siteName"
+                :class="configuredSiteLogo ? 'h-10 max-w-full object-contain' : 'h-10 w-10 shrink-0 rounded-xl object-cover'"
+              />
+              <div class="min-w-0">
+                <div class="flex min-w-0 items-center gap-2 text-xl font-bold tracking-tight text-[#1e2942] dark:text-foreground">
+                  <span class="truncate">{{ siteName }}</span>
+                  <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[#f27b71]" aria-hidden="true"></span>
+                </div>
+                <div class="mt-1 text-xs text-muted-foreground">{{ t('admin.layout.controlRoom', { siteName }) }}</div>
+              </div>
             </div>
-            <div class="text-xs text-muted-foreground mt-1">{{ t('admin.layout.controlRoom') }}</div>
           </div>
           <div class="px-3 pb-2">
             <Input
@@ -962,7 +1003,7 @@ onBeforeUnmount(() => {
               <ChevronsRight v-if="sidebarCollapsed" class="h-4 w-4" />
               <ChevronsLeft v-else class="h-4 w-4" />
             </Button>
-            <div class="text-sm text-muted-foreground hidden sm:block">{{ t('admin.layout.workspace') }}</div>
+            <div class="text-sm text-muted-foreground hidden sm:block">{{ t('admin.layout.workspace', { siteName }) }}</div>
           </div>
           <div class="flex items-center gap-2">
             <Select

@@ -526,6 +526,9 @@ const (
 	DefaultUpstreamCallbackPath = "/api/v1/upstream/callback"
 )
 
+// 站点品牌默认值
+const SiteNameDefault = "wangshop"
+
 // 币种常量
 const (
 	SiteCurrencyDefault = "CNY"

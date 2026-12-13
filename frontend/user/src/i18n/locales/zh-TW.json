@@ -1,6 +1,6 @@
 {
   "common": {
-    "siteName": "Dujiao-Next",
+    "siteName": "wangshop",
     "loading": "載入中...",
     "error": "錯誤",
     "success": "成功",
@@ -115,7 +115,7 @@
   },
   "home": {
     "hero": {
-      "title": "Dujiao-Next · D&N",
+      "title": "wangshop",
       "subtitle": "專業的產品與服務提供商",
       "cta": "瀏覽商品",
       "badge": "新一代數位商店"
@@ -260,8 +260,8 @@
   },
   "about": {
     "title": "關於我們",
-    "subtitle": "了解Dujiao-Next",
-    "introduction": "Dujiao-Next（D&N）是一家專業的線上工作室，致力於為客戶提供優質的產品和服務。我們以創新、專業、高效為核心價值觀，不斷追求卓越，為客戶創造價值。",
+    "subtitle": "了解wangshop",
+    "introduction": "wangshop是一家專業的線上工作室，致力於為客戶提供優質的產品和服務。我們以創新、專業、高效為核心價值觀，不斷追求卓越，為客戶創造價值。",
     "ourServices": "我們的服務",
     "service1": "優質商品推薦與銷售",
     "service2": "專業的售前諮詢服務",
@@ -1747,5 +1747,26 @@
     "authInvalid": "資訊不匹配，請重新輸入",
     "authSubmit": "保存並查詢",
     "authClear": "清除已保存資訊"
+  },
+  "storefront": {
+    "heroEyebrow": "AI 會員與儲值",
+    "heroSubtitle": "讓靈感，擁有更多可能。",
+    "latestTitle": "新品。",
+    "latestSubtitle": "發現你的下一個 AI 助手。",
+    "previousProducts": "查看上一組商品",
+    "nextProducts": "查看下一組商品",
+    "gptSubtitle": "總有一款，適合你的靈感。",
+    "geminiSubtitle": "更多選擇，更多可能。",
+    "grokSubtitle": "探索另一種思考方式。",
+    "plansSubtitle": "選一個適合你的方案。",
+    "helpTitle": "選購更輕鬆。",
+    "helpSubtitle": "每一步，都清楚。",
+    "chooseTitle": "先比較，再選擇。",
+    "chooseDescription": "查看方案、價格與適用條件，在商品詳情中了解完整說明。",
+    "orderTitle": "訂單進度，隨時查看。",
+    "orderDescription": "人工交付商品由客服處理，付款後可在訂單中查看交付進度。",
+    "viewOrders": "查看訂單",
+    "cartTitle": "喜歡的，先放購物車。",
+    "cartDescription": "先選好需要的商品與規格，再一起核對和結帳。"
   }
 }

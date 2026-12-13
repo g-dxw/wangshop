@@ -88,16 +88,43 @@ func TestGetSiteBrand(t *testing.T) {
 	if brand.SiteURL != "https://example.com/path" {
 		t.Fatalf("unexpected site url: %q", brand.SiteURL)
 	}
-
-	repo.store[constants.SettingKeySiteConfig] = map[string]interface{}{
-		"brand": map[string]interface{}{},
-	}
-	brand, err = svc.GetSiteBrand()
+	repo.store[constants.SettingKeySiteConfig]["brand"].(map[string]interface{})["custom"] = "keep"
+	config, err := svc.GetConfig(nil)
 	if err != nil {
-		t.Fatalf("get site brand with missing field failed: %v", err)
+		t.Fatalf("get custom site config failed: %v", err)
 	}
-	if brand.SiteName != "" || brand.SiteURL != "" {
-		t.Fatalf("expected empty site brand, got %+v", brand)
+	publicBrand, ok := config["brand"].(map[string]interface{})
+	if !ok || publicBrand["site_name"] != "  Demo Shop  " || publicBrand["custom"] != "keep" {
+		t.Fatalf("custom site brand was changed: %+v", config["brand"])
+	}
+
+	for _, test := range []struct {
+		name  string
+		value map[string]interface{}
+	}{
+		{name: "missing config"},
+		{name: "missing brand", value: map[string]interface{}{}},
+		{name: "missing name", value: map[string]interface{}{"brand": map[string]interface{}{}}},
+		{name: "blank name", value: map[string]interface{}{"brand": map[string]interface{}{"site_name": "  "}}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			repo.store[constants.SettingKeySiteConfig] = test.value
+			brand, err := svc.GetSiteBrand()
+			if err != nil {
+				t.Fatalf("get default site brand failed: %v", err)
+			}
+			if brand.SiteName != constants.SiteNameDefault || brand.SiteURL != "" {
+				t.Fatalf("unexpected default site brand: %+v", brand)
+			}
+			config, err := svc.GetConfig(nil)
+			if err != nil {
+				t.Fatalf("get default site config failed: %v", err)
+			}
+			publicBrand, ok := config["brand"].(map[string]interface{})
+			if !ok || publicBrand["site_name"] != constants.SiteNameDefault {
+				t.Fatalf("unexpected public site brand: %+v", config["brand"])
+			}
+		})
 	}
 }
 
@@ -201,7 +228,7 @@ func TestUpdateSiteSettingNormalized(t *testing.T) {
 	if !ok {
 		t.Fatalf("invalid brand payload type: %T", result["brand"])
 	}
-	if brand["site_name"] != "" {
+	if brand["site_name"] != constants.SiteNameDefault {
 		t.Fatalf("unexpected brand.site_name: %v", brand["site_name"])
 	}
 	if brand["site_url"] != "https://example.com/path" {
@@ -381,7 +408,7 @@ func TestUpdateSiteSettingNormalizedDefaultAbout(t *testing.T) {
 	if !ok {
 		t.Fatalf("invalid brand payload type: %T", result["brand"])
 	}
-	if brand["site_name"] != "" {
+	if brand["site_name"] != constants.SiteNameDefault {
 		t.Fatalf("unexpected default brand payload: %+v", brand)
 	}
 	if brand["site_url"] != "" {

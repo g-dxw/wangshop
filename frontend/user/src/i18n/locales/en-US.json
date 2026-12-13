@@ -1,6 +1,6 @@
 {
   "common": {
-    "siteName": "Dujiao-Next",
+    "siteName": "wangshop",
     "loading": "Loading...",
     "error": "Error",
     "success": "Success",
@@ -115,7 +115,7 @@
   },
   "home": {
     "hero": {
-      "title": "Dujiao-Next",
+      "title": "wangshop",
       "subtitle": "Professional Products and Services Provider",
       "cta": "Browse Products",
       "badge": "Next Gen Digital Store"
@@ -260,8 +260,8 @@
   },
   "about": {
     "title": "About Us",
-    "subtitle": "Learn about Dujiao-Next",
-    "introduction": "Dujiao-Next is a professional online studio dedicated to providing high-quality products and services to our customers. Innovation, professionalism, and efficiency are our core values, and we constantly pursue excellence to create value for our customers.",
+    "subtitle": "Learn about wangshop",
+    "introduction": "wangshop is a professional online studio dedicated to providing high-quality products and services to our customers. Innovation, professionalism, and efficiency are our core values, and we constantly pursue excellence to create value for our customers.",
     "ourServices": "Our Services",
     "service1": "Premium Product Recommendations & Sales",
     "service2": "Professional Pre-sales Consulting",
@@ -1747,5 +1747,26 @@
     "authInvalid": "Credentials mismatch, please try again",
     "authSubmit": "Save and search",
     "authClear": "Clear saved info"
+  },
+  "storefront": {
+    "heroEyebrow": "AI PLANS & RECHARGES",
+    "heroSubtitle": "More room for your next idea.",
+    "latestTitle": "The latest.",
+    "latestSubtitle": "Meet your next AI assistant.",
+    "previousProducts": "Previous products",
+    "nextProducts": "Next products",
+    "gptSubtitle": "A plan for your next idea.",
+    "geminiSubtitle": "More choice. More possibility.",
+    "grokSubtitle": "A different way to think.",
+    "plansSubtitle": "Find the plan that fits.",
+    "helpTitle": "Shopping, made simpler.",
+    "helpSubtitle": "Clarity at every step.",
+    "chooseTitle": "Compare. Then choose.",
+    "chooseDescription": "Compare plans, prices and eligibility. Read each product page for the full details.",
+    "orderTitle": "Keep up with your order.",
+    "orderDescription": "Support processes manually fulfilled products. Check your order for delivery progress after payment.",
+    "viewOrders": "View orders",
+    "cartTitle": "Save your picks in the cart.",
+    "cartDescription": "Choose your products and options, then review everything together before checkout."
   }
 }

@@ -82,21 +82,22 @@ func (s *Service) GetConfig(defaults map[string]interface{}) (map[string]interfa
 	for k, v := range defaults {
 		data[k] = v
 	}
-	if s == nil {
-		return data, nil
-	}
-
 	value, err := s.GetByKey(constants.SettingKeySiteConfig)
 	if err != nil {
 		return nil, err
 	}
-	if value == nil {
-		return data, nil
-	}
-
 	for k, v := range value {
 		data[k] = v
 	}
+	brand, _ := data["brand"].(map[string]interface{})
+	brandWithDefaults := make(map[string]interface{}, len(brand)+1)
+	for k, v := range brand {
+		brandWithDefaults[k] = v
+	}
+	if normalizeSettingText(brandWithDefaults["site_name"]) == "" {
+		brandWithDefaults["site_name"] = constants.SiteNameDefault
+	}
+	data["brand"] = brandWithDefaults
 	return data, nil
 }
 
@@ -355,24 +356,11 @@ func (s *Service) GetSiteCurrency(defaultValue string) (string, error) {
 
 // GetSiteBrand 获取站点品牌配置（brand.site_name / brand.site_url）
 func (s *Service) GetSiteBrand() (SiteBrand, error) {
-	if s == nil {
-		return SiteBrand{}, nil
-	}
-	value, err := s.GetByKey(constants.SettingKeySiteConfig)
+	value, err := s.GetConfig(nil)
 	if err != nil {
 		return SiteBrand{}, err
 	}
-	if value == nil {
-		return SiteBrand{}, nil
-	}
-	rawBrand, ok := value["brand"]
-	if !ok || rawBrand == nil {
-		return SiteBrand{}, nil
-	}
-	brand, ok := rawBrand.(map[string]interface{})
-	if !ok || brand == nil {
-		return SiteBrand{}, nil
-	}
+	brand := normalizeSiteBrand(value["brand"])
 	return SiteBrand{
 		SiteName: normalizeSettingText(brand["site_name"]),
 		SiteURL:  strings.TrimRight(normalizeSettingText(brand["site_url"]), "/"),
