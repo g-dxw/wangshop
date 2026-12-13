@@ -9,7 +9,13 @@ db/
 uploads/
 logs/
 config.yml
+config.yml.*
+!config.yml.example
+.env
+.env.*
 *.db
+*.db-shm
+*.db-wal
 *.log
 
 # 构建产物：前端 dist 由镜像内的 frontend 阶段重新生成，

@@ -1,11 +1,20 @@
 .vscode/
 config.yml
+config.yml.*
+!config.yml.example
 .idea
 db
 uploads
+logs/
 *.db
+*.db-shm
+*.db-wal
 *.log
 .env
+.env.*
+!.env.example
+/dujiao-next
+/server
 .DS_Store
 node_modules/
 # Added by goreleaser init:
