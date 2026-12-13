@@ -122,6 +122,67 @@ func TestProductSKUManualStockLifecycleMatchesProductSemantics(t *testing.T) {
 	}
 }
 
+func TestSKUStoreSourceSnapshotLimitsReservationRelease(t *testing.T) {
+	for _, test := range []struct {
+		name      string
+		cap       int
+		available int
+		locked    int
+		consume   int
+		release   int
+		wantTotal int
+		wantCap   int
+	}{
+		{name: "sold out during reservation", cap: 0, locked: 3, release: 3, wantTotal: 0, wantCap: 0},
+		{name: "source below reservations", cap: 1, locked: 3, release: 3, wantTotal: 1, wantCap: 1},
+		{name: "payment before cancellation", cap: 1, locked: 3, consume: 2, release: 1, wantTotal: 0, wantCap: 0},
+		{name: "normal payment and release", cap: 10, available: 7, locked: 3, consume: 2, release: 1, wantTotal: 8, wantCap: 8},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			repo, db := setupSKUStoreTest(t)
+			cap := test.cap
+			sku := &productdomain.ProductSKU{ProductID: 1, SKUCode: "SOURCE-BOUND", StockSourceSKUID: 70, StockSourceAvailable: &cap, ManualStockTotal: test.available, ManualStockLocked: test.locked, IsActive: true}
+			if err := repo.Create(sku); err != nil {
+				t.Fatal(err)
+			}
+			if test.consume > 0 {
+				if affected, err := repo.ConsumeManualStock(sku.ID, test.consume); err != nil || affected != 1 {
+					t.Fatalf("consume: affected=%d err=%v", affected, err)
+				}
+			}
+			if affected, err := repo.ReleaseManualStock(sku.ID, test.release); err != nil || affected != 1 {
+				t.Fatalf("release: affected=%d err=%v", affected, err)
+			}
+			var after productdomain.ProductSKU
+			if err := db.First(&after, sku.ID).Error; err != nil {
+				t.Fatal(err)
+			}
+			if after.ManualStockTotal != test.wantTotal || after.ManualStockLocked != 0 || after.ManualStockSold != test.consume || after.StockSourceAvailable == nil || *after.StockSourceAvailable != test.wantCap {
+				t.Fatalf("source snapshot recreated unavailable stock: %#v", after)
+			}
+		})
+	}
+}
+
+func TestSKUStoreOrdinaryUpdatePreservesPrivateStockSource(t *testing.T) {
+	repo, db := setupSKUStoreTest(t)
+	sku := &productdomain.ProductSKU{ProductID: 1, SKUCode: "SOURCE-PRIVATE", IsActive: true}
+	if err := repo.Create(sku); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Model(&productdomain.ProductSKU{}).Where("id = ?", sku.ID).Updates(map[string]interface{}{"stock_source_sku_id": 81, "stock_source_available": 10}).Error; err != nil {
+		t.Fatal(err)
+	}
+	sku.SKUCode = "CHANGED"
+	if err := repo.Update(sku); err != nil {
+		t.Fatal(err)
+	}
+	after, err := repo.GetByID(sku.ID)
+	if err != nil || after.StockSourceSKUID != 81 || after.StockSourceAvailable == nil || *after.StockSourceAvailable != 10 || after.SKUCode != "CHANGED" {
+		t.Fatalf("ordinary SKU update overwrote private stock source: %#v %v", after, err)
+	}
+}
+
 func TestSKUStoreDeleteByProductHidesRowsAndRejectsStockMutations(t *testing.T) {
 	repo, db := setupSKUStoreTest(t)
 	sku := &productdomain.ProductSKU{

@@ -2,6 +2,7 @@ import { api } from './client'
 import type {
   AdminCategory,
   AdminProduct,
+  AdminStockSourceInput,
   AdminFulfillment,
   AdminCardSecret,
   AdminCoupon,
@@ -402,6 +403,12 @@ export const adminAPI = {
   batchUpdateProductPurchaseType: (ids: number[], purchaseType: string) =>
     api.post('/admin/products/batch-purchase-type', { ids, purchase_type: purchaseType }),
   batchDeleteProducts: (ids: number[]) => api.post('/admin/products/batch-delete', { ids }),
+  getStockSourceProducts: (sourceURL: string) => api.get('/admin/stock-source-products', { params: { source_url: sourceURL } }),
+  getProductStockSource: (id: number) => api.get(`/admin/products/${id}/stock-source`),
+  updateProductStockSource: (id: number, data: AdminStockSourceInput) => api.put(`/admin/products/${id}/stock-source`, data),
+  syncProductStock: (id: number) => api.post(`/admin/products/${id}/sync-stock`),
+  batchSyncProductStock: (ids: number[]) => api.post('/admin/products/batch-sync-stock', { ids }),
+  batchManualProductDelivery: (ids: number[]) => api.post('/admin/products/batch-manual-delivery', { ids }),
   getCategories: (params?: Record<string, unknown>) => api.get('/admin/categories', { params }),
   createCategory: (data: Partial<AdminCategory>) => api.post('/admin/categories', data),
   updateCategory: (id: number, data: Partial<AdminCategory>) => api.put(`/admin/categories/${id}`, data),

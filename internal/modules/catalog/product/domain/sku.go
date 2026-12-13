@@ -34,6 +34,9 @@ type ProductSKU struct {
 	UpdatedAt          time.Time    `gorm:"index" json:"updated_at"`                                                                    // 更新时间
 	DeletedAt          *time.Time   `gorm:"index" json:"-"`                                                                             // 软删除时间
 
+	StockSourceSKUID     uint `gorm:"column:stock_source_sku_id;not null;default:0" json:"-"` // 管理员明确选择的库存来源 SKU
+	StockSourceAvailable *int `json:"-"`                                                      // 上次来源库存，用于限制同步后的取消回补
+
 	Product *Product `gorm:"foreignKey:ProductID" json:"product,omitempty"` // 关联商品
 }
 

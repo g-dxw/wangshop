@@ -142,4 +142,5 @@ func (c *Container) initIdentityAndCatalogServices() {
 	c.ProductReadService = productServices.Read
 	c.ProductAdminService = productServices.Admin
 	c.ProductWriteService = productServices.Write
+	c.ProductStockSourceService = catalogproductbootstrap.NewStockSourceService(gormdb.DB)
 }

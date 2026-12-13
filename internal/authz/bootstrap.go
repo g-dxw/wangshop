@@ -137,6 +137,11 @@ func BuiltinRoleSeeds() []RoleSeed {
 			Role:     "integration",
 			Inherits: []string{"readonly_auditor"},
 			Policies: []Policy{
+				{Object: "/admin/stock-source-products", Action: "GET"},
+				{Object: "/admin/products/:id/stock-source", Action: "GET"},
+				{Object: "/admin/products/:id/stock-source", Action: "PUT"},
+				{Object: "/admin/products/:id/sync-stock", Action: "POST"},
+				{Object: "/admin/products/batch-sync-stock", Action: "POST"},
 				{Object: "/admin/site-connections", Action: "*"},
 				{Object: "/admin/site-connections/:id", Action: "*"},
 				{Object: "/admin/site-connections/:id/ping", Action: "POST"},

@@ -116,7 +116,7 @@ func (r *SKUStore) Update(item *productdomain.ProductSKU) error {
 	if item == nil {
 		return errors.New("sku is nil")
 	}
-	return r.db.Save(item).Error
+	return r.db.Omit("StockSourceSKUID", "StockSourceAvailable").Save(item).Error
 }
 
 // Delete 硬删除单个 SKU（绕过软删除，避免唯一索引冲突）
@@ -151,10 +151,34 @@ func (r *SKUStore) ReserveManualStock(skuID uint, quantity int) (int64, error) {
 
 // ReleaseManualStock 释放手动库存占用
 func (r *SKUStore) ReleaseManualStock(skuID uint, quantity int) (int64, error) {
-	return gormutil.ReleaseManualStock(r.db, &productdomain.ProductSKU{}, skuID, quantity)
+	if skuID == 0 || quantity <= 0 {
+		return 0, errors.New("invalid manual stock release params")
+	}
+	// Cancelling a reservation must not recreate stock removed by a source sync.
+	result := r.db.Model(&productdomain.ProductSKU{}).
+		Where("id = ? AND deleted_at IS NULL AND manual_stock_total >= 0 AND manual_stock_locked >= ?", skuID, quantity).
+		Updates(map[string]interface{}{
+			"manual_stock_total": gorm.Expr("CASE WHEN stock_source_sku_id > 0 AND stock_source_available >= 0 THEN "+
+				"CASE WHEN stock_source_available <= manual_stock_locked - ? THEN 0 "+
+				"WHEN manual_stock_total + ? > stock_source_available - (manual_stock_locked - ?) THEN stock_source_available - (manual_stock_locked - ?) "+
+				"ELSE manual_stock_total + ? END ELSE manual_stock_total + ? END", quantity, quantity, quantity, quantity, quantity, quantity),
+			"manual_stock_locked": gorm.Expr("manual_stock_locked - ?", quantity),
+		})
+	return result.RowsAffected, result.Error
 }
 
 // ConsumeManualStock 消耗手动库存（支付成功后占用转已售）
 func (r *SKUStore) ConsumeManualStock(skuID uint, quantity int) (int64, error) {
-	return gormutil.ConsumeManualStock(r.db, &productdomain.ProductSKU{}, skuID, quantity)
+	if skuID == 0 || quantity <= 0 {
+		return 0, errors.New("invalid manual stock consume params")
+	}
+	result := r.db.Model(&productdomain.ProductSKU{}).
+		Where("id = ? AND deleted_at IS NULL AND manual_stock_total >= 0 AND (manual_stock_locked >= ? OR (manual_stock_locked < ? AND manual_stock_total >= (? - manual_stock_locked)))", skuID, quantity, quantity, quantity).
+		Updates(map[string]interface{}{
+			"manual_stock_total":     gorm.Expr("manual_stock_total - CASE WHEN manual_stock_locked >= ? THEN 0 ELSE ? - manual_stock_locked END", quantity, quantity),
+			"manual_stock_locked":    gorm.Expr("CASE WHEN manual_stock_locked >= ? THEN manual_stock_locked - ? ELSE 0 END", quantity, quantity),
+			"manual_stock_sold":      gorm.Expr("manual_stock_sold + ?", quantity),
+			"stock_source_available": gorm.Expr("CASE WHEN stock_source_sku_id > 0 AND stock_source_available >= 0 THEN CASE WHEN stock_source_available >= ? THEN stock_source_available - ? ELSE 0 END ELSE stock_source_available END", quantity, quantity),
+		})
+	return result.RowsAffected, result.Error
 }

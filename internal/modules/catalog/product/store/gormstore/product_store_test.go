@@ -131,6 +131,23 @@ func createAvailableCardSecrets(t *testing.T, db *gorm.DB, productID uint, count
 	}
 }
 
+func TestProductStoreOrdinaryUpdatePreservesPrivateStockSource(t *testing.T) {
+	repo, db := setupProductStoreTest(t)
+	product := createManualProduct(t, repo, "source-private", 10, 0, 0)
+	when := time.Now().UTC().Truncate(time.Second)
+	if err := db.Model(&productdomain.Product{}).Where("id = ?", product.ID).Updates(map[string]interface{}{"stock_source_url": "https://source.example/shop", "stock_source_slug": "source-selected", "stock_synced_at": when}).Error; err != nil {
+		t.Fatal(err)
+	}
+	product.SortOrder = 80
+	if err := repo.Update(product); err != nil {
+		t.Fatal(err)
+	}
+	after, err := repo.GetByID(strconv.FormatUint(uint64(product.ID), 10))
+	if err != nil || after.StockSourceURL != "https://source.example/shop" || after.StockSourceSlug != "source-selected" || after.StockSyncedAt == nil || !after.StockSyncedAt.Equal(when) || after.SortOrder != 80 {
+		t.Fatalf("ordinary product update overwrote private stock source: %#v %v", after, err)
+	}
+}
+
 func TestManualStockReserveReleaseConsumeLifecycle(t *testing.T) {
 	repo, db := setupProductStoreTest(t)
 	product := createManualProduct(t, repo, "manual-stock-lifecycle", 10, 0, 0)

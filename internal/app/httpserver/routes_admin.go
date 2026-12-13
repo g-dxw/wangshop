@@ -15,6 +15,7 @@ import (
 	categoryhttp "github.com/dujiao-next/internal/modules/catalog/category/transport/http"
 	mappinghttp "github.com/dujiao-next/internal/modules/catalog/mapping/transport/http"
 	producthttp "github.com/dujiao-next/internal/modules/catalog/product/transport/http"
+	stocksourcehttp "github.com/dujiao-next/internal/modules/catalog/product/transport/http/stocksource"
 	channelclienthttp "github.com/dujiao-next/internal/modules/channelclient/transport/http"
 	compliancetransport "github.com/dujiao-next/internal/modules/compliance/transport/http"
 	contenttransport "github.com/dujiao-next/internal/modules/content/transport/http"
@@ -116,6 +117,7 @@ func registerAdminRoutes(
 
 	// 商品 / 分类管理
 	producthttp.RegisterAdminRoutes(authorized, adminCatalogProductHandler)
+	stocksourcehttp.RegisterAdminRoutes(authorized, stocksourcehttp.NewStockSourceHandler(c.ProductStockSourceService))
 	contenttransport.RegisterAdminRoutes(authorized, adminContentHandler)
 	categoryhttp.RegisterAdminRoutes(authorized, adminCatalogCategoryHandler)
 

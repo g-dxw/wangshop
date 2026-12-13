@@ -4,7 +4,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
-import type { AdminProduct, AdminCategory, AdminProductSKU } from '@/api/types'
+import type { AdminProduct, AdminCategory, AdminProductSKU, AdminStockBatchResult, AdminStockSourceConfig } from '@/api/types'
 import IdCell from '@/components/IdCell.vue'
 import { getFirstImageUrl } from '@/utils/image'
 import { formatMoney, getLocalizedText } from '@/utils/format'
@@ -13,12 +13,13 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { notifyError, notifySuccess } from '@/utils/notify'
+import { notifyError, notifyInfo, notifySuccess } from '@/utils/notify'
 import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import type { ListFetchOptions } from '@/composables/useListRefresh'
 import { confirmAction } from '@/utils/confirm'
 import ProductEditModal from './components/ProductEditModal.vue'
+import StockSourceDialog from './components/StockSourceDialog.vue'
 import { buildAdminCategoryPath, createAdminCategoryMap, createAdminCategoryChildCountMap, flattenAdminCategories, isAdminProductCategorySelectable } from '@/utils/category'
 import { formatWholesaleTierScopeLabel, wholesaleTierScopeValue } from '@/utils/wholesalePricing'
 
@@ -37,6 +38,11 @@ const editingProductId = ref<number | null>(null)
 const editingSortId = ref<number | null>(null)
 const editingSortValue = ref('')
 const editingCategoryId = ref<number | null>(null)
+const showStockSource = ref(false)
+const stockSourceProductId = ref<number | null>(null)
+const syncingStockId = ref<number | null>(null)
+const stockBatchFailures = ref<AdminStockBatchResult['results']>([])
+const stockProgress = ref('')
 
 const products = ref<AdminProduct[]>([])
 const categories = ref<AdminCategory[]>([])
@@ -115,6 +121,108 @@ const handleBatchDelete = async () => {
   const confirmed = await confirmAction({ description: t('admin.products.batch.deleteConfirm', { count: ids.length }), confirmText: t('admin.common.delete'), variant: 'destructive' })
   if (!confirmed) return
   await runBatch(ids, adminAPI.batchDeleteProducts, 'admin.products.batch.deleteResult')
+}
+
+const openStockSource = (product: AdminProduct) => {
+  stockSourceProductId.value = product.id
+  showStockSource.value = true
+}
+
+const handleSyncStock = async (product: AdminProduct) => {
+  if (batchOperating.value || syncingStockId.value !== null) return
+  if (product.is_mapped || product.fulfillment_type !== 'manual') {
+    openStockSource(product)
+    return
+  }
+  syncingStockId.value = product.id
+  try {
+    const result = await adminAPI.getProductStockSource(product.id)
+    if (!(result.data.data as AdminStockSourceConfig).source_product_slug) {
+      openStockSource(product)
+      return
+    }
+    await adminAPI.syncProductStock(product.id)
+    notifySuccess(t('admin.products.stockSource.syncSuccess'))
+    await fetchProducts({ preserveRows: true })
+  } catch (error) {
+    if (!isNotifiedError(error)) notifyError((error as Error)?.message)
+  } finally {
+    syncingStockId.value = null
+  }
+}
+
+const executeStockBatch = async (ids: number[], mode: 'sync' | 'manual') => {
+  stockBatchFailures.value = []
+  const results: AdminStockBatchResult['results'] = []
+  let success = 0
+  // Keep each public stock request comfortably within the HTTP timeout.
+  const chunkSize = mode === 'sync' ? 3 : 500
+  try {
+    for (let offset = 0; offset < ids.length; offset += chunkSize) {
+      stockProgress.value = t('admin.products.stockSource.progress', { done: offset, total: ids.length })
+      const chunk = ids.slice(offset, offset + chunkSize)
+      const response = mode === 'sync'
+        ? await adminAPI.batchSyncProductStock(chunk)
+        : await adminAPI.batchManualProductDelivery(chunk)
+      const data = response.data.data as AdminStockBatchResult
+      success += data.success_count
+      results.push(...data.results)
+    }
+    stockBatchFailures.value = results.filter((item) => !item.success)
+    const message = t(mode === 'sync' ? 'admin.products.stockSource.batchSyncResult' : 'admin.products.stockSource.batchManualResult', {
+      success, failed: stockBatchFailures.value.length,
+    })
+    if (stockBatchFailures.value.length > 0) notifyInfo(message)
+    else notifySuccess(message)
+  } catch (error) {
+    stockBatchFailures.value = results.filter((item) => !item.success)
+    if (!isNotifiedError(error)) notifyError((error as Error)?.message)
+  } finally {
+    stockProgress.value = ''
+    await fetchProducts({ preserveRows: true })
+    batchOperating.value = false
+  }
+}
+
+const handleBatchSyncStock = async () => {
+  if (batchOperating.value || syncingStockId.value !== null || selectedIds.value.size === 0) return
+  const ids = Array.from(selectedIds.value)
+  batchOperating.value = true
+  await executeStockBatch(ids, 'sync')
+}
+
+const handleManualDelivery = async (allProducts = false) => {
+  if (batchOperating.value || syncingStockId.value !== null || (!allProducts && selectedIds.value.size === 0)) return
+  batchOperating.value = true
+  let ids = Array.from(selectedIds.value)
+  try {
+    if (allProducts) {
+      ids = []
+      let page = 1
+      let totalPage = 1
+      do {
+        stockProgress.value = t('admin.products.stockSource.loadingProducts')
+        const result = await adminAPI.getProducts({ page, page_size: 100 })
+        ids.push(...(result.data.data as AdminProduct[]).map((product) => product.id))
+        totalPage = result.data.pagination?.total_page || 1
+        page++
+      } while (page <= totalPage)
+      ids = Array.from(new Set(ids))
+    }
+    stockProgress.value = ''
+    if (ids.length === 0) return
+    const confirmed = await confirmAction({
+      description: t('admin.products.stockSource.manualConfirm', { count: ids.length }),
+      confirmText: t('admin.products.stockSource.convertManual'),
+    })
+    if (!confirmed) return
+    await executeStockBatch(ids, 'manual')
+  } catch (error) {
+    if (!isNotifiedError(error)) notifyError((error as Error)?.message)
+  } finally {
+    stockProgress.value = ''
+    batchOperating.value = false
+  }
 }
 
 const siteCurrency = ref('CNY')
@@ -499,7 +607,10 @@ watch(
   <div class="space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <h1 class="text-2xl font-semibold">{{ t('admin.products.title') }}</h1>
-      <Button class="w-full sm:w-auto" @click="openCreateModal">{{ t('admin.products.create') }}</Button>
+      <div class="flex flex-col gap-2 sm:flex-row">
+        <Button variant="outline" :disabled="batchOperating || syncingStockId !== null || loading" :aria-busy="batchOperating" @click="handleManualDelivery(true)">{{ t('admin.products.stockSource.convertAllManual') }}</Button>
+        <Button class="w-full sm:w-auto" @click="openCreateModal">{{ t('admin.products.create') }}</Button>
+      </div>
     </div>
 
     <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
@@ -585,6 +696,8 @@ watch(
     <div v-if="selectedIds.size > 0" class="flex flex-wrap items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
       <span class="text-sm font-medium">{{ t('admin.products.batch.selected', { count: selectedIds.size }) }}</span>
       <div class="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="outline" :disabled="batchOperating || syncingStockId !== null" :aria-busy="batchOperating" @click="handleBatchSyncStock">{{ t('admin.products.stockSource.syncStock') }}</Button>
+        <Button size="sm" variant="outline" :disabled="batchOperating || syncingStockId !== null" @click="handleManualDelivery(false)">{{ t('admin.products.stockSource.convertManual') }}</Button>
         <Button size="sm" variant="outline" :disabled="batchOperating" @click="handleBatchStatus(true)">{{ t('admin.products.batch.activate') }}</Button>
         <Button size="sm" variant="outline" :disabled="batchOperating" @click="handleBatchStatus(false)">{{ t('admin.products.batch.deactivate') }}</Button>
         <div class="flex items-center gap-1">
@@ -625,6 +738,14 @@ watch(
         <Button size="sm" variant="destructive" :disabled="batchOperating" @click="handleBatchDelete">{{ t('admin.products.batch.delete') }}</Button>
       </div>
       <button class="ml-auto text-xs text-muted-foreground hover:text-foreground" @click="selectedIds = new Set()">{{ t('admin.products.batch.clearSelection') }}</button>
+    </div>
+
+    <p v-if="stockProgress" class="text-sm text-muted-foreground" role="status" aria-live="polite">{{ stockProgress }}</p>
+    <div v-if="stockBatchFailures.length" class="space-y-2 rounded-lg border border-border bg-muted/30 p-4" role="status">
+      <p class="text-sm font-medium">{{ t('admin.products.stockSource.failureHint') }}</p>
+      <ul class="max-h-40 list-disc space-y-1 overflow-y-auto pl-5 text-sm text-muted-foreground">
+        <li v-for="item in stockBatchFailures" :key="item.id">#{{ item.id }} · {{ item.message || t('common.api.requestFailed') }}</li>
+      </ul>
     </div>
 
     <div class="rounded-xl border border-border bg-card overflow-x-auto">
@@ -783,6 +904,8 @@ watch(
             </TableCell>
             <TableCell class="px-6 py-4 text-right">
               <div class="flex flex-wrap items-center justify-end gap-2">
+                <Button size="sm" variant="outline" :disabled="batchOperating || syncingStockId !== null" @click="openStockSource(product)">{{ t('admin.products.stockSource.title') }}</Button>
+                <Button size="sm" variant="outline" :disabled="batchOperating || syncingStockId !== null" :aria-busy="syncingStockId === product.id" @click="handleSyncStock(product)">{{ t(syncingStockId === product.id ? 'admin.products.stockSource.syncing' : 'admin.products.stockSource.syncStock') }}</Button>
                 <Button size="sm" variant="outline" @click="openEditById(product.id)">{{ t('admin.products.actions.edit') }}</Button>
                 <Button size="sm" variant="destructive" @click="handleDelete(product)">{{ t('admin.products.actions.delete') }}</Button>
               </div>
@@ -809,6 +932,11 @@ watch(
       :site-currency="siteCurrency"
       :supported-locales="['zh-CN', 'zh-TW', 'en-US']"
       @success="handleModalSuccess"
+    />
+    <StockSourceDialog
+      v-model="showStockSource"
+      :product-id="stockSourceProductId"
+      @success="fetchProducts({ preserveRows: true })"
     />
   </div>
 </template>

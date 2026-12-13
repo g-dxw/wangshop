@@ -21,6 +21,7 @@ import (
 	mappinggormstore "github.com/dujiao-next/internal/modules/catalog/mapping/infrastructure/gormstore"
 	productapplication "github.com/dujiao-next/internal/modules/catalog/product/application"
 	productadmin "github.com/dujiao-next/internal/modules/catalog/product/application/admin"
+	"github.com/dujiao-next/internal/modules/catalog/product/application/stocksource"
 	productwrite "github.com/dujiao-next/internal/modules/catalog/product/application/write"
 	productgormstore "github.com/dujiao-next/internal/modules/catalog/product/store/gormstore"
 	channelclientapp "github.com/dujiao-next/internal/modules/channelclient/application"
@@ -150,6 +151,7 @@ type Container struct {
 	UploadService                 *uploadapp.Service
 	ProductReadService            *productapplication.Service
 	ProductAdminService           *productadmin.AdminService
+	ProductStockSourceService     *stocksource.Service
 	ProductWriteService           *productwrite.WriteService
 	ContentPostService            *contentapp.PostService
 	ContentPostCategoryService    *contentapp.PostCategoryService

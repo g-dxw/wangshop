@@ -88,6 +88,39 @@ export interface AdminProduct {
   skus?: AdminProductSKU[]
 }
 
+export interface AdminStockSourceSKU {
+  id: number
+  sku_code: string
+  spec_values: Record<string, string>
+  available: number | null
+  stock_status: string
+  quantity_hidden: boolean
+  is_active: boolean
+}
+
+export interface AdminStockSourceProduct {
+  id: number
+  slug: string
+  title: LocalizedText
+  skus: AdminStockSourceSKU[]
+}
+
+export interface AdminStockSourceInput {
+  source_url: string
+  source_product_slug: string
+  sku_mappings: { local_sku_id: number; upstream_sku_id: number }[]
+}
+
+export interface AdminStockSourceConfig extends AdminStockSourceInput {
+  last_synced_at?: string | null
+}
+
+export interface AdminStockBatchResult {
+  success_count: number
+  failed_count: number
+  results: { id: number; success: boolean; message?: string }[]
+}
+
 export interface AdminNotificationLog {
   id: number
   event_type: string
