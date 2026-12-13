@@ -1,21 +1,11 @@
-# Dujiao-Next
+# wangshop
 
-Dujiao-Next is a digital goods e-commerce platform. This repository contains the complete
-application: the Go backend, the customer storefront, and the admin panel.
+wangshop 是一套可自托管的数字商品商城，包含 Go 后端、Vue 3 店面和管理后台。
+在后台可以为人工交付商品按规格绑定库存来源，按需同步可售数量。同步库存不会自动采购或发货。
+首页商品卡突出价格与库存，商品中心保留规格和交付方式。
 
-## ❤️ Brand Partners (Sponsors)
-
-<table>
-<tr>
-<td width="180"><a href="https://niub.me"><img src="assets/partners/niub.png" alt="openmodel" width="150"></a></td>
-<td> <a href="https://niub.me">NIUB — 数字服务，一站直达(DujiaoNext自营旗舰店)</a> 正在寻找更便捷的 AI 服务、社交账号或数字礼品卡？NIUB（niub.me）专注提供多种虚拟商品与数字服务，让不同类型的数字需求都能在一个站点完成选购。
-我们重视清晰的商品信息、明确的交付方式和负责任的售后支持。每件商品的账号类型、适用地区、有效期限、使用条件与售后范围，均以对应商品页面说明为准。
-访问 NIUB，探索更多数字服务与虚拟商品。</td>
-</tr>
-
-
-
-</table>
+本项目基于 Dujiao-Next（上游提交 `59bddf2a`）修改，保留上游提交历史，沿用 [GNU GPL v3](LICENSE)。
+2026-12-13 发布的定制版调整了店面、品牌、后台和库存管理。仓库仅包含源码和示例配置，不包含运营数据。
 
 ## Tech Stack
 
@@ -151,78 +141,35 @@ version; see `src/templates/registry.ts`. Append `?template=vault` to preview on
 **i18n.** Both frontends and all API responses are localized — Simplified Chinese, Traditional
 Chinese, and English. Do not hard-code user-facing strings on either side.
 
-## Quick Start (Deploy)
+## Quick Start
 
-### Official one-click installer (Ubuntu / Debian)
+从本仓库的源码构建 wangshop。原项目的安装脚本和预编译镜像安装的是上游版本，不包含这里的定制。
 
-On a fresh Ubuntu 22.04+ or Debian 12+ server, download and run the official
-interactive installer:
+准备 Go 1.26.5 或更高版本、Node.js 24、pnpm 10.34.3。在仓库根目录执行：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/dujiao-next/dujiao-next/main/scripts/dujiao-next-manager.sh \
-  -o /tmp/dujiao-next-manager.sh
-sudo bash /tmp/dujiao-next-manager.sh install
+cp -n config.yml.example config.yml
+(cd frontend/user && pnpm install --frozen-lockfile)
+(cd frontend/admin && pnpm install --frozen-lockfile)
 ```
 
-The installer deploys the release binary with systemd, an isolated local Redis,
-Nginx, SQLite, and a Let's Encrypt certificate. After installation, reopen the
-management menu with:
+首次启动前编辑本地 `config.yml`：
+
+- 分别运行三次 `openssl rand -hex 32`，将不同的随机值填入 `app.secret_key`、`jwt.secret` 和 `user_jwt.secret`。升级时保留原密钥。
+- 默认使用 SQLite。若不使用 Redis，将 `redis.enabled` 和 `queue.enabled` 都设为 `false`，以 `-mode api` 启动。
+- 本地预览建议将 `server.host` 设为 `127.0.0.1`。生产环境设置 `server.mode: release`，并配置 `web.admin_path`。
+- 首次初始化时若未配置管理员密码，请在启动控制台查看一次性输出并妥善保存。不要提交配置、密钥、数据库、上传文件或日志。
+
+库存来源在后台按商品配置，没有默认供应商。仅当旧数据已绑定来源商品却未保存站点地址时，才需要通过环境变量 `WANGSHOP_LEGACY_STOCK_SOURCE_URL` 指定旧站点。
+
+### Development
+
+Run the API and the two frontend dev servers in separate terminals from the repository root:
 
 ```bash
-sudo dujiao-next-manager
-```
-
-Common automation-friendly commands are also available:
-
-```bash
-sudo dujiao-next-manager status
-sudo dujiao-next-manager logs app
-sudo dujiao-next-manager restart
-sudo dujiao-next-manager configure-domain
-sudo dujiao-next-manager configure-admin-path
-sudo dujiao-next-manager renew-cert
-sudo dujiao-next-manager admin-reset-password
-sudo dujiao-next-manager admin-reset-2fa
-sudo dujiao-next-manager uninstall
-```
-
-The first release supports a single non-wildcard domain on Ubuntu/Debian only.
-It does not adopt an existing manual installation. If SMTP is skipped, configure
-it in the admin panel before enabling email-verification registration. Application
-data lives in `/opt/dujiao-next`; installer state is stored in
-`/etc/dujiao-next/install-state.json`. TLS failures leave only the ACME challenge
-endpoint enabled, and `install` can be rerun after DNS or firewall repair. Safe
-uninstall creates and verifies a `0600` recovery archive under
-`/var/backups/dujiao-next` before deleting managed data.
-
-### Manual binary installation
-
-Download the latest `dujiao-next_*.tar.gz` from [Releases](https://github.com/dujiao-next/dujiao-next/releases):
-
-```bash
-tar -xzf dujiao-next_*.tar.gz
-cp config.yml.example config.yml
-# edit config.yml: set jwt.secret, user_jwt.secret, and web.admin_path
-./dujiao-next
-```
-
-Full instructions: https://dujiao-next.com/deploy/
-
-Or with Docker:
-
-```bash
-docker run -d -p 8080:8080 -v $PWD/config.yml:/app/config.yml:ro dujiaonext/dujiao-next:latest
-```
-
-## Quick Start (Develop)
-
-Run the backend and the two frontends separately for hot reload:
-
-```bash
-go mod tidy && go run ./cmd/server   # :8080 — API only, no SPAs mounted
-
-cd frontend/user  && pnpm install && pnpm run dev   # :5173
-cd frontend/admin && pnpm install && pnpm run dev   # :5174
+go run ./cmd/server -mode api                    # :8080
+(cd frontend/user && pnpm run dev)               # :5173
+(cd frontend/admin && pnpm run dev)              # :5174
 ```
 
 Both dev servers proxy `/api`, `/uploads`, `/sitemap.xml`, and `/robots.txt` to
@@ -248,6 +195,7 @@ rm -rf internal/web/dist && mkdir -p internal/web/dist
 cp -r frontend/admin/dist internal/web/dist/admin
 cp -r frontend/user/dist  internal/web/dist/user
 go build -tags release,fullstack -o dujiao-next ./cmd/server
+./dujiao-next -mode api
 ```
 
 Note that admin uses `build:fullstack`, not `build`. Plain `build` produces a bundle pinned to
@@ -260,8 +208,8 @@ go test ./...                              # full suite
 go test ./internal/architecture/...        # dependency and layering guards
 go test ./internal/modules/order/...       # one module
 
-cd frontend/user  && pnpm run build        # includes vue-tsc type checking
-cd frontend/admin && pnpm run build
+(cd frontend/user && pnpm run test && pnpm run build)
+(cd frontend/admin && pnpm run test && pnpm run build)
 ```
 
 Health check endpoint: `GET /health`
@@ -275,7 +223,3 @@ global DB handle instead asks for a second connection that will never be granted
 the process — including indirectly, by calling a service that queries on its own. Read any
 settings you need *before* opening the transaction, and keep outbound HTTP calls (payment
 gateways and the like) outside it.
-
-## Online Documentation
-
-- https://dujiao-next.com
